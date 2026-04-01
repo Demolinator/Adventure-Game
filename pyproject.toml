@@ -1,0 +1,12 @@
+[project]
+name = "agai"
+version = "0.2.0"
+description = "A text adventure game - Escape the Dungeon"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "flask>=3.0.0",
+    "flask-socketio>=5.3.0",
+    "python-socketio>=5.9.0",
+    "eventlet>=0.33.0",
+]

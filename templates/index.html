@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dungeon Adventure</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="game-container">
+        <!-- Character Creation Screen -->
+        <div id="character-creation" class="screen">
+            <h1>⚔️ Dungeon Adventure ⚔️</h1>
+            <div class="creation-form">
+                <h2>Create Your Character</h2>
+                <input type="text" id="char-name" placeholder="Enter your name" maxlength="20">
+                <div class="class-selection">
+                    <h3>Choose Your Class:</h3>
+                    <div class="class-cards">
+                        <div class="class-card selected" data-class="warrior">
+                            <div class="class-icon">⚔️</div>
+                            <h4>Warrior</h4>
+                            <p>High HP & Strength</p>
+                            <ul>
+                                <li>HP: High</li>
+                                <li>Damage: High</li>
+                                <li>Magic: Low</li>
+                            </ul>
+                        </div>
+                        <div class="class-card" data-class="mage">
+                            <div class="class-icon">🔮</div>
+                            <h4>Mage</h4>
+                            <p>High MP & Intelligence</p>
+                            <ul>
+                                <li>HP: Low</li>
+                                <li>Damage: Medium</li>
+                                <li>Magic: High</li>
+                            </ul>
+                        </div>
+                        <div class="class-card" data-class="rogue">
+                            <div class="class-icon">🗡️</div>
+                            <h4>Rogue</h4>
+                            <p>High Agility & Speed</p>
+                            <ul>
+                                <li>HP: Medium</li>
+                                <li>Damage: High</li>
+                                <li>Speed: High</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <button id="start-btn" class="btn-primary">Start Adventure</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-screen" class="screen hidden">
+            <header>
+                <h1>⚔️ Dungeon Adventure</h1>
+                <button id="quit-btn" class="btn-small">Quit</button>
+            </header>
+
+            <div id="game-layout">
+                <!-- Character Panel -->
+                <aside id="character-panel">
+                    <div class="panel-header">
+                        <h3>Character</h3>
+                    </div>
+                    <div id="character-info">
+                        <div id="char-basic">
+                            <span id="char-name-display">Unknown</span>
+                            <span id="char-class-display">Class</span>
+                            <span id="char-level">Level 1</span>
+                        </div>
+                        <div class="bar-container">
+                            <label>HP</label>
+                            <div class="bar">
+                                <div id="hp-bar" class="bar-fill hp"></div>
+                                <span id="hp-text">50/50</span>
+                            </div>
+                        </div>
+                        <div class="bar-container">
+                            <label>MP</label>
+                            <div class="bar">
+                                <div id="mp-bar" class="bar-fill mp"></div>
+                                <span id="mp-text">20/20</span>
+                            </div>
+                        </div>
+                        <div class="bar-container">
+                            <label>XP</label>
+                            <div class="bar">
+                                <div id="xp-bar" class="bar-fill xp"></div>
+                                <span id="xp-text">0/100</span>
+                            </div>
+                        </div>
+                        <div id="gold-display">
+                            <span>💰</span>
+                            <span id="gold-amount">0</span>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <h4>Stats</h4>
+                        <div id="stats-grid">
+                            <div class="stat"><span class="stat-label">STR</span><span id="stat-str">10</span></div>
+                            <div class="stat"><span class="stat-label">AGI</span><span id="stat-agi">10</span></div>
+                            <div class="stat"><span class="stat-label">INT</span><span id="stat-int">10</span></div>
+                            <div class="stat"><span class="stat-label">DEF</span><span id="stat-def">5</span></div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <h4>Equipped</h4>
+                        <div id="equipped">
+                            <div class="equip-slot">
+                                <span class="slot-label">Weapon:</span>
+                                <span id="equip-weapon">None</span>
+                            </div>
+                            <div class="equip-slot">
+                                <span class="slot-label">Armor:</span>
+                                <span id="equip-armor">None</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <h4>Inventory</h4>
+                        <div id="inventory-list">
+                            <p class="empty">Empty</p>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Main Game Area -->
+                <main id="main-area">
+                    <!-- Room Display -->
+                    <div id="room-display">
+                        <div id="room-header">
+                            <h2 id="room-name">Room Name</h2>
+                        </div>
+                        <div id="room-content">
+                            <p id="room-description">Room description...</p>
+                            <div id="room-exits">
+                                <strong>Exits:</strong>
+                                <span id="exits-list">None</span>
+                            </div>
+                            <div id="room-items">
+                                <strong>Items:</strong>
+                                <span id="items-list">None</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Combat Panel -->
+                    <div id="combat-panel" class="hidden">
+                        <div class="combat-header">⚔️ COMBAT ⚔️</div>
+                        <div id="enemy-info">
+                            <h3 id="enemy-name">Enemy</h3>
+                            <div class="bar-container">
+                                <label>Enemy HP</label>
+                                <div class="bar">
+                                    <div id="enemy-hp-bar" class="bar-fill enemy-hp"></div>
+                                    <span id="enemy-hp-text">20/20</span>
+                                </div>
+                            </div>
+                            <p id="enemy-description">Enemy description...</p>
+                        </div>
+                        <div id="combat-actions">
+                            <button id="attack-btn" class="btn-combat">Attack</button>
+                            <button id="flee-btn" class="btn-combat btn-secondary">Flee</button>
+                            <button id="heal-btn" class="btn-combat btn-tertiary">Use Potion</button>
+                        </div>
+                    </div>
+
+                    <!-- Shop Panel -->
+                    <div id="shop-panel" class="hidden">
+                        <div class="shop-header">🏪 MERCHANT 🏪</div>
+                        <div id="shop-items"></div>
+                        <button id="close-shop" class="btn-small">Close Shop</button>
+                    </div>
+
+                    <!-- Game Log -->
+                    <div id="game-log"></div>
+
+                    <!-- Command Input -->
+                    <div id="command-area">
+                        <span id="prompt">&gt;</span>
+                        <input type="text" id="command-input" placeholder="Enter command (type 'help' for options)" autocomplete="off">
+                        <button id="send-btn">Send</button>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div id="quick-actions">
+                        <button class="quick-btn" data-cmd="look">👁️ Look</button>
+                        <button class="quick-btn" data-cmd="inventory">📦 Inventory</button>
+                        <button class="quick-btn" data-cmd="status">📊 Status</button>
+                        <button class="quick-btn" data-cmd="attack">⚔️ Attack</button>
+                    </div>
+
+                    <!-- Movement Controls -->
+                    <div id="movement-controls">
+                        <button class="move-btn" data-dir="up">⬆️ Up</button>
+                        <button class="move-btn" data-dir="north">⬆️ North</button>
+                        <div class="move-row">
+                            <button class="move-btn" data-dir="west">⬅️ West</button>
+                            <button class="move-btn" data-dir="east">➡️ East</button>
+                        </div>
+                        <button class="move-btn" data-dir="south">⬇️ South</button>
+                        <button class="move-btn" data-dir="down">⬇️ Down</button>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+</body>
+</html>
